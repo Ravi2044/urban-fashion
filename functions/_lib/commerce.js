@@ -83,7 +83,12 @@ export async function supabaseRequest(env, path, { method = 'GET', body, prefer 
     'content-type': 'application/json',
     ...(prefer ? { prefer } : {}),
   }, body: body === undefined ? undefined : JSON.stringify(body) })
-  if (!response.ok) { console.error('Database request failed', response.status, response.headers.get('sb-error-code')); throw new Error('Database request failed. Please try again.') }
+  if (!response.ok) {
+    const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(key))
+    const fingerprint = [...new Uint8Array(hash).slice(0, 6)].map((byte) => byte.toString(16).padStart(2, '0')).join('')
+    console.error('Database request failed', response.status, response.headers.get('sb-error-code'), { keyLength: key.length, keyFingerprint: fingerprint })
+    throw new Error('Database request failed. Please try again.')
+  }
   const text = await response.text()
   return text ? JSON.parse(text) : null
 }
