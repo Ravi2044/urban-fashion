@@ -7,7 +7,6 @@ A separate React/Vite + Tailwind clothing store demo with Supabase owner managem
 ```powershell
 cd D:\urban-fashion
 npm install
-Copy-Item .env.example .env.local
 npm run dev
 ```
 
@@ -28,11 +27,11 @@ select id, 'Owner', true from auth.users where email = 'OWNER_EMAIL_HERE'
 on conflict (user_id) do update set is_owner = true;
 ```
 
-5. Copy the **Project URL** and **publishable / anon key** into `.env.local`:
+5. Copy the **Project URL** and **publishable key** into `.env.local` (create the file from `.env.example` if needed):
 
 ```dotenv
 VITE_SUPABASE_URL=https://YOUR_PROJECT.supabase.co
-VITE_SUPABASE_ANON_KEY=YOUR_PUBLIC_ANON_KEY
+VITE_SUPABASE_PUBLISHABLE_KEY=YOUR_PUBLIC_PUBLISHABLE_KEY
 ```
 
 Do not put the service role key or Razorpay secret in a `VITE_` variable. The `VITE_` values are included in browser code.
@@ -78,7 +77,7 @@ Under **Settings > Variables and secrets**, configure both Production and Previe
 | Name | Type | Purpose |
 | --- | --- | --- |
 | `VITE_SUPABASE_URL` | Text | Browser project URL |
-| `VITE_SUPABASE_ANON_KEY` | Text | Browser publishable key |
+| `VITE_SUPABASE_PUBLISHABLE_KEY` | Text | Browser publishable key |
 | `SUPABASE_URL` | Text | Server project URL |
 | `SUPABASE_SERVICE_ROLE_KEY` | **Encrypted secret** | Server database access |
 | `RAZORPAY_TEST_KEY_ID` | Text | Test Checkout key ID |
