@@ -79,10 +79,11 @@ export async function supabaseRequest(env, path, { method = 'GET', body, prefer 
   const response = await fetch(url, { method, headers: {
     apikey: key,
     ...(key.startsWith('sb_secret_') ? {} : { authorization: `Bearer ${key}` }),
+    'user-agent': 'UrbanFashionPagesFunction/1.0',
     'content-type': 'application/json',
     ...(prefer ? { prefer } : {}),
   }, body: body === undefined ? undefined : JSON.stringify(body) })
-  if (!response.ok) { console.error('Database request failed', response.status); throw new Error('Database request failed. Please try again.') }
+  if (!response.ok) { console.error('Database request failed', response.status, response.headers.get('sb-error-code')); throw new Error('Database request failed. Please try again.') }
   const text = await response.text()
   return text ? JSON.parse(text) : null
 }

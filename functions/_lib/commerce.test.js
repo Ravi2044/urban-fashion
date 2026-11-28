@@ -32,7 +32,7 @@ describe('test checkout boundaries', () => {
     expect(() => requireConfig({ ...env, RAZORPAY_TEST_KEY_ID: 'rzp_live_not_allowed' })).toThrow('not configured')
   })
 
-  it('sends a modern Supabase secret key only as an API key', async () => {
+  it('sends a modern Supabase secret key with a server identity', async () => {
     const fetchMock = vi.fn(async () => Response.json([]))
     vi.stubGlobal('fetch', fetchMock)
     const modern = { ...env, SUPABASE_SERVICE_ROLE_KEY: '', SUPABASE_SECRET_KEY: 'sb_secret_example' }
@@ -41,6 +41,7 @@ describe('test checkout boundaries', () => {
     const headers = fetchMock.mock.calls[0][1].headers
     expect(headers.apikey).toBe('sb_secret_example')
     expect(headers).not.toHaveProperty('authorization')
+    expect(headers['user-agent']).toBe('UrbanFashionPagesFunction/1.0')
   })
 
   it('uses the server order amount and never a browser-supplied price', async () => {
