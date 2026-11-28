@@ -43,7 +43,7 @@ Do not put the service role key or Razorpay secret in a `VITE_` variable. The `V
 3. Create a Test Mode webhook subscribed to `payment.captured`. After Pages deployment, use `https://YOUR_PAGES_DOMAIN/api/razorpay/webhook` as the endpoint. Set a webhook secret and store it with the server settings below.
 4. Use Razorpay's own test payment methods in the Checkout window. Never use real payment details for a demo.
 
-For local full-stack preview, copy `.dev.vars.example` to `.dev.vars` and fill in the **server-side** values:
+For local full-stack preview, edit `.dev.vars` with the **server-side** values. If the file does not exist, copy `.dev.vars.example` first. Keep any test keys already in your `.dev.vars` file:
 
 ```dotenv
 SUPABASE_URL=https://YOUR_PROJECT.supabase.co
