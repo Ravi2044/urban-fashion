@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanItems, equalHex, hmacHex, requireConfig } from './commerce.js'
+import { cleanItems, equalHex, hmacHex, requireConfig, supabaseRequest } from './commerce.js'
 import { onRequestPost as createOrder } from '../api/checkout/create.js'
 import { onRequestPost as verifyPayment } from '../api/checkout/verify.js'
 import { onRequestPost as receiveWebhook } from '../api/razorpay/webhook.js'
@@ -30,6 +30,17 @@ describe('test checkout boundaries', () => {
 
   it('refuses a live Razorpay key in this test-only demo', () => {
     expect(() => requireConfig({ ...env, RAZORPAY_TEST_KEY_ID: 'rzp_live_not_allowed' })).toThrow('not configured')
+  })
+
+  it('sends a modern Supabase secret key only as an API key', async () => {
+    const fetchMock = vi.fn(async () => Response.json([]))
+    vi.stubGlobal('fetch', fetchMock)
+    const modern = { ...env, SUPABASE_SERVICE_ROLE_KEY: '', SUPABASE_SECRET_KEY: 'sb_secret_example' }
+    expect(() => requireConfig(modern)).not.toThrow()
+    await supabaseRequest(modern, 'orders?select=id')
+    const headers = fetchMock.mock.calls[0][1].headers
+    expect(headers.apikey).toBe('sb_secret_example')
+    expect(headers).not.toHaveProperty('authorization')
   })
 
   it('uses the server order amount and never a browser-supplied price', async () => {

@@ -47,11 +47,13 @@ For local full-stack preview, edit `.dev.vars` with the **server-side** values. 
 
 ```dotenv
 SUPABASE_URL=https://YOUR_PROJECT.supabase.co
-SUPABASE_SERVICE_ROLE_KEY=YOUR_SERVER_ONLY_SERVICE_ROLE_KEY
+SUPABASE_SECRET_KEY=YOUR_SERVER_ONLY_SECRET_KEY
 RAZORPAY_TEST_KEY_ID=rzp_test_YOUR_KEY_ID
 RAZORPAY_TEST_KEY_SECRET=YOUR_TEST_KEY_SECRET
 RAZORPAY_TEST_WEBHOOK_SECRET=YOUR_TEST_WEBHOOK_SECRET
 ```
+
+Use the current Supabase server key beginning `sb_secret_` for `SUPABASE_SECRET_KEY`. If your project only has a legacy `service_role` key, the server also accepts it as `SUPABASE_SERVICE_ROLE_KEY`. The webhook secret is a separate value you choose when creating the Razorpay Test Mode webhook; it is needed for webhook delivery after deployment, not for the local checkout callback.
 
 Then run:
 
@@ -79,7 +81,7 @@ Under **Settings > Variables and secrets**, configure both Production and Previe
 | `VITE_SUPABASE_URL` | Text | Browser project URL |
 | `VITE_SUPABASE_PUBLISHABLE_KEY` | Text | Browser publishable key |
 | `SUPABASE_URL` | Text | Server project URL |
-| `SUPABASE_SERVICE_ROLE_KEY` | **Encrypted secret** | Server database access |
+| `SUPABASE_SECRET_KEY` | **Encrypted secret** | Server database access |
 | `RAZORPAY_TEST_KEY_ID` | Text | Test Checkout key ID |
 | `RAZORPAY_TEST_KEY_SECRET` | **Encrypted secret** | Test API and callback verification |
 | `RAZORPAY_TEST_WEBHOOK_SECRET` | **Encrypted secret** | Test webhook verification |

@@ -46,9 +46,13 @@ export function cleanItems(value) {
 }
 
 export function requireConfig(env, webhook = false) {
-  if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_ROLE_KEY || !env.RAZORPAY_TEST_KEY_ID?.startsWith('rzp_test_') || !env.RAZORPAY_TEST_KEY_SECRET || (webhook && !env.RAZORPAY_TEST_WEBHOOK_SECRET)) {
+  if (!env.SUPABASE_URL || !serverKey(env) || !env.RAZORPAY_TEST_KEY_ID?.startsWith('rzp_test_') || !env.RAZORPAY_TEST_KEY_SECRET || (webhook && !env.RAZORPAY_TEST_WEBHOOK_SECRET)) {
     throw new Error('Test checkout is not configured. Add the server-side Supabase and Razorpay test keys in Cloudflare Pages.')
   }
+}
+
+function serverKey(env) {
+  return env.SUPABASE_SECRET_KEY?.trim() || env.SUPABASE_SERVICE_ROLE_KEY?.trim()
 }
 
 export function randomToken() {
@@ -70,10 +74,11 @@ export function equalHex(expected, received) {
 }
 
 export async function supabaseRequest(env, path, { method = 'GET', body, prefer } = {}) {
+  const key = serverKey(env)
   const url = `${env.SUPABASE_URL.replace(/\/$/, '')}/rest/v1/${path}`
   const response = await fetch(url, { method, headers: {
-    apikey: env.SUPABASE_SERVICE_ROLE_KEY,
-    authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
+    apikey: key,
+    ...(key.startsWith('sb_secret_') ? {} : { authorization: `Bearer ${key}` }),
     'content-type': 'application/json',
     ...(prefer ? { prefer } : {}),
   }, body: body === undefined ? undefined : JSON.stringify(body) })
