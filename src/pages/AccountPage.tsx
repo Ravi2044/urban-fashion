@@ -11,7 +11,7 @@ export function CustomerRoute({ children }: PropsWithChildren) {
 }
 
 export function AccountPage() {
-  const { configured, loading, user, signIn, signUp } = useAuth()
+  const { configured, loading, user, isOwner, signIn, signUp } = useAuth()
   const [params] = useSearchParams()
   const next = params.get('next') === '/checkout' ? '/checkout' : '/shop'
   const [creating, setCreating] = useState(false)
@@ -20,7 +20,7 @@ export function AccountPage() {
   const [message, setMessage] = useState('')
 
   if (loading) return <div className="section-wrap py-24 text-center">Checking your account…</div>
-  if (user) return <Navigate to={next} replace />
+  if (user) return <Navigate to={isOwner ? '/admin' : next} replace />
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -46,8 +46,8 @@ export function AccountPage() {
 
   return <div className="section-wrap grid min-h-[620px] place-items-center py-20"><div className="card w-full max-w-lg p-8 sm:p-12">
     <p className="eyebrow">Your account</p>
-    <h1 className="mt-4 font-display text-4xl">{creating ? 'Create an account.' : 'Sign in to checkout.'}</h1>
-    <p className="mt-4 leading-7 text-ink/60">Your bag will be waiting after you sign in. This demo uses Razorpay Test Mode; no real money moves.</p>
+    <h1 className="mt-4 font-display text-4xl">{creating ? 'Create an account.' : 'Sign in.'}</h1>
+    <p className="mt-4 leading-7 text-ink/60">{next === '/checkout' ? 'Sign in or create an account to continue with your bag. ' : 'Sign in to your account. '}Owner accounts open the dashboard. This demo uses Razorpay Test Mode; no real money moves.</p>
     {!configured ? <p role="alert" className="mt-7 bg-amber-50 p-4 text-sm text-amber-950">Customer sign in is not configured yet.</p> : <>
       <form onSubmit={submit} className="mt-8 grid gap-5">
         <label className="grid gap-2 text-sm font-semibold">Email<input name="email" type="email" className="field" autoComplete="email" required /></label>

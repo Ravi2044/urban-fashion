@@ -26,16 +26,21 @@ export function AuthProvider({ children }: PropsWithChildren) {
     if (!supabase) { setLoading(false); return }
     const client = supabase
     let active = true
+    let revision = 0
+    let authEventSeen = false
     const load = async (nextSession: Session | null) => {
       if (!active) return
+      const current = ++revision
+      setLoading(true)
       setSession(nextSession)
-      if (!nextSession) { setProfile(null); setLoading(false); return }
+      setProfile(null)
+      if (!nextSession) { setLoading(false); return }
       const { data } = await client.from('owner_profiles').select('user_id, display_name, is_owner')
         .eq('user_id', nextSession.user.id).maybeSingle()
-      if (active) { setProfile((data as OwnerProfile | null) ?? null); setLoading(false) }
+      if (active && current === revision) { setProfile((data as OwnerProfile | null) ?? null); setLoading(false) }
     }
-    void client.auth.getSession().then(({ data }) => load(data.session))
-    const { data: listener } = client.auth.onAuthStateChange((_event, next) => { void load(next) })
+    void client.auth.getSession().then(({ data }) => { if (!authEventSeen) void load(data.session) })
+    const { data: listener } = client.auth.onAuthStateChange((_event, next) => { authEventSeen = true; void load(next) })
     return () => { active = false; listener.subscription.unsubscribe() }
   }, [])
 

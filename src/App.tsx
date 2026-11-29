@@ -1,4 +1,4 @@
-import { BrowserRouter, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { CartProvider } from './context/CartContext'
 import { AuthProvider } from './context/AuthContext'
 import { Layout } from './components/Layout'
@@ -10,7 +10,7 @@ import { CheckoutPage } from './pages/CheckoutPage'
 import { OrderResultPage } from './pages/OrderResultPage'
 import { AccountPage, CustomerRoute } from './pages/AccountPage'
 import { AboutPage, ContactPage, LookbookPage, NotFoundPage } from './pages/InfoPages'
-import { AdminLoginPage, AdminShell, DashboardPage, CategoriesPage, ProductsPage, OrdersPage, ProtectedRoute } from './pages/AdminPages'
+import { AdminShell, DashboardPage, CategoriesPage, ProductsPage, OrdersPage, ProtectedRoute } from './pages/AdminPages'
 
 export function App() {
   return <AuthProvider><CartProvider><BrowserRouter><Routes>
@@ -25,7 +25,7 @@ export function App() {
       <Route path="lookbook" element={<LookbookPage />} />
       <Route path="about" element={<AboutPage />} />
       <Route path="contact" element={<ContactPage />} />
-      <Route path="admin/login" element={<AdminLoginPage />} />
+      <Route path="admin/login" element={<Navigate to="/account/login?next=%2Fadmin" replace />} />
       <Route path="*" element={<NotFoundPage />} />
     </Route>
     <Route path="admin" element={<ProtectedRoute><AdminShell /></ProtectedRoute>}>

@@ -9,37 +9,18 @@ import type { Category, Product, StoreOrder } from '../types'
 
 export function ProtectedRoute({ children }: PropsWithChildren) {
   const { configured, loading, user, isOwner } = useAuth()
-  if (!configured) return <div className="grid min-h-screen place-items-center bg-paper p-6"><div className="card max-w-lg p-10 text-center"><h1 className="font-display text-4xl">Connect Supabase first.</h1><p className="mt-4 leading-7 text-ink/60">The storefront works as a static demo. Owner tools require a separate Supabase project and an owner profile.</p><Link to="/admin/login" className="button-dark mt-7">View setup</Link></div></div>
+  if (!configured) return <div className="grid min-h-screen place-items-center bg-paper p-6"><div className="card max-w-lg p-10 text-center"><h1 className="font-display text-4xl">Connect Supabase first.</h1><p className="mt-4 leading-7 text-ink/60">The storefront works as a static demo. Owner tools require a separate Supabase project and an owner profile.</p><Link to="/account/login" className="button-dark mt-7">View setup</Link></div></div>
   if (loading) return <div className="grid min-h-screen place-items-center bg-paper">Checking owner access…</div>
-  if (!user) return <Navigate to="/admin/login" replace />
+  if (!user) return <Navigate to="/account/login?next=%2Fadmin" replace />
   if (!isOwner) return <div className="grid min-h-screen place-items-center bg-paper p-6"><div className="card max-w-lg p-10 text-center"><h1 className="font-display text-4xl">Owner access required.</h1><p className="mt-4 leading-7 text-ink/60">This account must be added to <code>owner_profiles</code> before it can manage the shop.</p><Link to="/" className="button-dark mt-7">Return home</Link></div></div>
   return children
-}
-
-export function AdminLoginPage() {
-  const { configured, signIn, isOwner } = useAuth()
-  const navigate = useNavigate()
-  const [error, setError] = useState('')
-  const [busy, setBusy] = useState(false)
-  if (isOwner) return <Navigate to="/admin" replace />
-  const submit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault(); setError(''); setBusy(true)
-    const form = new FormData(event.currentTarget)
-    try { await signIn(String(form.get('email')), String(form.get('password'))); navigate('/admin') }
-    catch (cause) { setError(cause instanceof Error ? cause.message : 'Sign in failed.') }
-    finally { setBusy(false) }
-  }
-  return <div className="section-wrap grid min-h-[600px] place-items-center py-20"><div className="card w-full max-w-lg p-8 sm:p-12"><p className="eyebrow">Private owner area</p><h1 className="mt-4 font-display text-4xl">Manage the boutique.</h1><p className="mt-4 leading-7 text-ink/60">Only approved owners can change products, categories or orders.</p>
-    {!configured ? <div className="mt-7 border border-amber-300 bg-amber-50 p-5 text-sm leading-7 text-amber-950">Supabase is not connected. Follow the README to add the project URL, anon key, migration and owner profile.</div> :
-      <form onSubmit={submit} className="mt-8 grid gap-5"><label className="grid gap-2 text-sm font-semibold">Owner email<input name="email" type="email" className="field" autoComplete="email" required /></label><label className="grid gap-2 text-sm font-semibold">Password<input name="password" type="password" className="field" autoComplete="current-password" required /></label>{error && <p role="alert" className="bg-red-50 p-4 text-sm text-red-700">{error}</p>}<button className="button-wine" disabled={busy}>{busy ? 'Signing in…' : 'Sign in securely'}</button></form>}
-  </div></div>
 }
 
 export function AdminShell() {
   const { profile, signOut } = useAuth()
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
-  const logout = async () => { await signOut(); navigate('/admin/login') }
+  const logout = async () => { await signOut(); navigate('/account/login') }
   const nav = [['/admin', 'Dashboard'], ['/admin/products', 'Products'], ['/admin/categories', 'Categories'], ['/admin/orders', 'Orders']]
   return <div className="min-h-screen bg-paper"><header className="border-b border-ink/10 bg-white"><div className="section-wrap flex min-h-20 items-center justify-between gap-4"><button type="button" className="lg:hidden" aria-label="Toggle admin navigation" onClick={() => setOpen(!open)}>{open ? <X /> : <Menu />}</button><Link to="/admin" className="font-display text-2xl">urban<span className="text-wine">.</span>fashion <span className="text-xs font-sans font-bold uppercase tracking-wider text-ink/40">owner</span></Link><div className="hidden items-center gap-4 text-sm lg:flex"><span className="text-ink/55">{profile?.display_name}</span><Link to="/" className="underline">View site</Link><button type="button" onClick={() => void logout()} className="flex items-center gap-2 text-wine"><LogOut size={16} /> Sign out</button></div></div></header>
     <div className="section-wrap grid gap-8 py-8 lg:grid-cols-[220px_1fr]"><nav aria-label="Owner navigation" className={`${open ? 'grid' : 'hidden'} h-fit gap-1 border border-ink/10 bg-white p-4 lg:grid`}>{nav.map(([to, label]) => <NavLink key={to} to={to} end={to === '/admin'} onClick={() => setOpen(false)} className={({ isActive }) => `px-4 py-3 text-sm font-bold uppercase tracking-wider ${isActive ? 'bg-wine text-white' : 'hover:bg-paper'}`}>{label}</NavLink>)}<button type="button" onClick={() => void logout()} className="mt-3 px-4 py-3 text-left text-sm text-wine lg:hidden">Sign out</button></nav><main><Outlet /></main></div>

@@ -36,7 +36,7 @@ VITE_SUPABASE_PUBLISHABLE_KEY=YOUR_PUBLIC_PUBLISHABLE_KEY
 
 Do not put the service role key or Razorpay secret in a `VITE_` variable. The `VITE_` values are included in browser code.
 
-For customer checkout, enable Supabase **Email** sign-up in Authentication. Set the Auth site URL to your Cloudflare Pages address and allow that address as an email confirmation redirect. Customers can create an account at `/account/login`; if email confirmation is enabled, they must follow the confirmation email before signing in. The owner sign-in remains separate at `/admin/login`.
+For checkout, enable Supabase **Email** sign-up in Authentication. Set the Auth site URL to your Cloudflare Pages address and allow that address as an email confirmation redirect. Existing customers sign in at `/account/login`; new customers create an account on the same page. If email confirmation is enabled, they must follow the confirmation email before signing in. An account listed in `owner_profiles` uses this same sign-in page and opens the admin dashboard. The old `/admin/login` URL redirects to the shared page.
 
 ## Set up Razorpay Test Mode
 
