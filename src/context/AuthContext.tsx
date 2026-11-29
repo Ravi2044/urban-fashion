@@ -11,6 +11,7 @@ type AuthContextValue = {
   loading: boolean
   configured: boolean
   signIn: (email: string, password: string) => Promise<void>
+  signUp: (email: string, password: string) => Promise<boolean>
   signOut: () => Promise<void>
 }
 
@@ -45,6 +46,15 @@ export function AuthProvider({ children }: PropsWithChildren) {
       if (!supabase) throw new Error('Supabase is not configured.')
       const { error } = await supabase.auth.signInWithPassword({ email, password })
       if (error) throw error
+    },
+    signUp: async (email, password) => {
+      if (!supabase) throw new Error('Supabase is not configured.')
+      const { data, error } = await supabase.auth.signUp({
+        email, password,
+        options: { emailRedirectTo: `${window.location.origin}/account/login?next=%2Fcheckout` },
+      })
+      if (error) throw error
+      return Boolean(data.session)
     },
     signOut: async () => { if (supabase) await supabase.auth.signOut() },
   }), [session, profile, loading])

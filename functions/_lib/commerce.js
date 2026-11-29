@@ -55,6 +55,24 @@ function serverKey(env) {
   return env.SUPABASE_SECRET_KEY?.trim() || env.SUPABASE_SERVICE_ROLE_KEY?.trim()
 }
 
+export class CustomerAuthError extends Error {}
+
+export async function requireCustomer(env, request) {
+  const token = /^Bearer ([A-Za-z0-9._~-]+)$/.exec(request.headers.get('authorization') ?? '')?.[1]
+  if (!token) throw new CustomerAuthError('Sign in to place an order.')
+  const publishableKey = env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim() || env.SUPABASE_PUBLISHABLE_KEY?.trim()
+  if (!publishableKey) throw new Error('Customer sign in is not configured.')
+  const response = await fetch(`${env.SUPABASE_URL.replace(/\/$/, '')}/auth/v1/user`, {
+    headers: { apikey: publishableKey, authorization: `Bearer ${token}` },
+  })
+  if (!response.ok) throw new CustomerAuthError('Your session expired. Sign in again.')
+  const user = await response.json()
+  if (!isUuid(user.id) || typeof user.email !== 'string' || !user.email.includes('@')) {
+    throw new CustomerAuthError('Your account could not be verified. Sign in again.')
+  }
+  return user
+}
+
 export function randomToken() {
   const bytes = crypto.getRandomValues(new Uint8Array(32))
   return btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')

@@ -8,6 +8,7 @@ import { ProductPage } from './pages/ProductPage'
 import { CartPage } from './pages/CartPage'
 import { CheckoutPage } from './pages/CheckoutPage'
 import { OrderResultPage } from './pages/OrderResultPage'
+import { AccountPage, CustomerRoute } from './pages/AccountPage'
 import { AboutPage, ContactPage, LookbookPage, NotFoundPage } from './pages/InfoPages'
 import { AdminLoginPage, AdminShell, DashboardPage, CategoriesPage, ProductsPage, OrdersPage, ProtectedRoute } from './pages/AdminPages'
 
@@ -18,7 +19,8 @@ export function App() {
       <Route path="shop" element={<ShopPage />} />
       <Route path="products/:slug" element={<ProductPage />} />
       <Route path="cart" element={<CartPage />} />
-      <Route path="checkout" element={<CheckoutPage />} />
+      <Route path="checkout" element={<CustomerRoute><CheckoutPage /></CustomerRoute>} />
+      <Route path="account/login" element={<AccountPage />} />
       <Route path="order/:id" element={<OrderResultPage />} />
       <Route path="lookbook" element={<LookbookPage />} />
       <Route path="about" element={<AboutPage />} />

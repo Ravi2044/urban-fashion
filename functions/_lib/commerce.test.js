@@ -6,6 +6,7 @@ import { onRequestPost as receiveWebhook } from '../api/razorpay/webhook.js'
 
 const env = {
   SUPABASE_URL: 'https://example.supabase.co', SUPABASE_SERVICE_ROLE_KEY: 'server-only-key',
+  VITE_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_example',
   RAZORPAY_TEST_KEY_ID: 'rzp_test_example', RAZORPAY_TEST_KEY_SECRET: 'test-secret',
   RAZORPAY_TEST_WEBHOOK_SECRET: 'webhook-secret',
 }
@@ -44,23 +45,48 @@ describe('test checkout boundaries', () => {
     expect(headers['user-agent']).toBe('UrbanFashionPagesFunction/1.0')
   })
 
+  it('rejects an order before touching the database when the customer is signed out', async () => {
+    const fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+    const result = await createOrder({ request: request('/api/checkout/create', {}), env })
+    expect(result.status).toBe(401)
+    expect((await result.json()).error).toContain('Sign in')
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('rejects an expired customer token before creating an order', async () => {
+    const fetchMock = vi.fn(async () => Response.json({}, { status: 401 }))
+    vi.stubGlobal('fetch', fetchMock)
+    const result = await createOrder({ request: request('/api/checkout/create', {}, { authorization: 'Bearer expired-token' }), env })
+    expect(result.status).toBe(401)
+    expect((await result.json()).error).toContain('session expired')
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(String(fetchMock.mock.calls[0][0])).toContain('/auth/v1/user')
+  })
+
   it('uses the server order amount and never a browser-supplied price', async () => {
     const calls = []
     vi.stubGlobal('fetch', vi.fn(async (url, init) => {
       calls.push({ url: String(url), body: init?.body && JSON.parse(init.body) })
+      if (String(url).includes('/auth/v1/user')) {
+        expect(init.headers.apikey).toBe(env.VITE_SUPABASE_PUBLISHABLE_KEY)
+        expect(init.headers.authorization).toBe('Bearer valid-customer-token')
+        return Response.json({ id: '10000000-0000-4000-8000-000000000001', email: 'buyer@example.com' })
+      }
       if (String(url).includes('rpc/create_pending_order')) return Response.json([{ order_id: orderId, order_number: 'UF-TEST-1', amount_inr: 3890 }])
       if (String(url).includes('api.razorpay.com/v1/orders')) return Response.json({ id: gatewayOrderId, amount: 389000, currency: 'INR' })
       if (String(url).includes('gateway_order_id=is.null')) return Response.json([{ id: orderId }])
       throw new Error(`Unexpected ${url}`)
     }))
     const result = await createOrder({ request: request('/api/checkout/create', {
-      customer: { name: 'Test Buyer', email: 'buyer@example.com', phone: '9999999999', address: 'Sample address', city: 'Sample City', state: 'Punjab', postal_code: '144401' },
+      customer: { name: 'Test Buyer', email: 'forged@example.com', phone: '9999999999', address: 'Sample address', city: 'Sample City', state: 'Punjab', postal_code: '144401' },
       items: [{ product_id: productId, size: 'M', color: 'Burgundy', quantity: 1, price_inr: 1 }],
-    }), env })
+    }, { authorization: 'Bearer valid-customer-token' }), env })
     expect(result.status).toBe(200)
     expect((await result.json()).amount).toBe(389000)
     expect(calls.find((call) => call.url.includes('api.razorpay.com/v1/orders')).body.amount).toBe(389000)
     expect(calls.find((call) => call.url.includes('rpc/create_pending_order')).body.p_items[0]).not.toHaveProperty('price_inr')
+    expect(calls.find((call) => call.url.includes('rpc/create_pending_order')).body.p_customer.email).toBe('buyer@example.com')
   })
 
   it('rejects a tampered callback before contacting the database or gateway', async () => {

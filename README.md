@@ -36,6 +36,8 @@ VITE_SUPABASE_PUBLISHABLE_KEY=YOUR_PUBLIC_PUBLISHABLE_KEY
 
 Do not put the service role key or Razorpay secret in a `VITE_` variable. The `VITE_` values are included in browser code.
 
+For customer checkout, enable Supabase **Email** sign-up in Authentication. Set the Auth site URL to your Cloudflare Pages address and allow that address as an email confirmation redirect. Customers can create an account at `/account/login`; if email confirmation is enabled, they must follow the confirmation email before signing in. The owner sign-in remains separate at `/admin/login`.
+
 ## Set up Razorpay Test Mode
 
 1. Create or sign in to a Razorpay merchant account and switch the dashboard to **Test Mode**.
@@ -48,6 +50,7 @@ For local full-stack preview, edit `.dev.vars` with the **server-side** values. 
 ```dotenv
 SUPABASE_URL=https://YOUR_PROJECT.supabase.co
 SUPABASE_SECRET_KEY=YOUR_SERVER_ONLY_SECRET_KEY
+VITE_SUPABASE_PUBLISHABLE_KEY=YOUR_PUBLIC_PUBLISHABLE_KEY
 RAZORPAY_TEST_KEY_ID=rzp_test_YOUR_KEY_ID
 RAZORPAY_TEST_KEY_SECRET=YOUR_TEST_KEY_SECRET
 RAZORPAY_TEST_WEBHOOK_SECRET=YOUR_TEST_WEBHOOK_SECRET
@@ -90,7 +93,7 @@ Save the variables and deploy/redeploy. Use Git integration: Cloudflare Pages Fu
 
 ## How checkout works
 
-The cart stores a selection in the browser, but the server ignores its prices. A Pages Function asks a Supabase database function to check published products, available sizes/colours and current prices, then creates a pending order. It creates a Razorpay **test** order for that exact amount. The callback signature and Razorpay payment record are checked on the server before an order is marked paid. A signed `payment.captured` webhook also updates the order idempotently. The receipt page reads a limited order status using a random token.
+The cart stores a selection in the browser, but checkout first requires a Supabase customer sign-in. The Pages Function validates the access token with Supabase Auth and uses the verified account email for the order. It ignores browser prices, asks a Supabase database function to check published products, available sizes/colours and current prices, then creates a pending order. It creates a Razorpay **test** order for that exact amount. The callback signature and Razorpay payment record are checked on the server before an order is marked paid. A signed `payment.captured` webhook also updates the order idempotently. The receipt page reads a limited order status using a random token. The success heading says **Payment completed** only for a verified paid order, alongside the Test Mode notice.
 
 Owners can edit products/categories, upload images, and review test orders. Payment status cannot be edited from the browser. The RLS policies deny public access to order and customer records.
 

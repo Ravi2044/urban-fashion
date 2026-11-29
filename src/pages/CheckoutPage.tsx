@@ -1,9 +1,11 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { LockKeyhole } from 'lucide-react'
 import { useCart } from '../context/CartContext'
 import { formatInr } from '../lib/utils'
 import type { CustomerDetails } from '../types'
+import { useAuth } from '../context/AuthContext'
+import { supabase } from '../lib/supabase'
 
 type CheckoutOrder = { order_id: string; gateway_order_id: string; amount: number; currency: string; key_id: string; receipt_token: string }
 type RazorpayResponse = { razorpay_payment_id: string; razorpay_order_id: string; razorpay_signature: string }
@@ -27,8 +29,14 @@ async function loadRazorpay() {
   })
 }
 
-async function postJson(url: string, body: unknown) {
-  const response = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
+async function postJson(url: string, body: unknown, authenticated = false) {
+  const headers: Record<string, string> = { 'content-type': 'application/json' }
+  if (authenticated) {
+    const { data } = await supabase!.auth.getSession()
+    if (!data.session?.access_token) throw new Error('Your session expired. Sign in again.')
+    headers.authorization = `Bearer ${data.session.access_token}`
+  }
+  const response = await fetch(url, { method: 'POST', headers, body: JSON.stringify(body) })
   const data = await response.json().catch(() => ({}))
   if (!response.ok) throw new Error(typeof data.error === 'string' ? data.error : 'Checkout is not available yet. Run the full Pages preview or configure the test payment keys.')
   return data
@@ -36,11 +44,14 @@ async function postJson(url: string, body: unknown) {
 
 export function CheckoutPage() {
   const { items, subtotal, clear } = useCart()
+  const { user } = useAuth()
   const navigate = useNavigate()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [pendingOrder, setPendingOrder] = useState<CheckoutOrder | null>(null)
   const [customer, setCustomer] = useState<CustomerDetails>({ name: '', email: '', phone: '', address: '', city: '', state: '', postal_code: '' })
+
+  useEffect(() => { setCustomer((current) => ({ ...current, email: user?.email ?? '' })) }, [user?.email])
 
   const update = (field: keyof CustomerDetails, value: string) => setCustomer((current) => ({ ...current, [field]: value }))
   const startCheckout = async (event: FormEvent<HTMLFormElement>) => {
@@ -52,7 +63,7 @@ export function CheckoutPage() {
       const order = await postJson('/api/checkout/create', {
         customer,
         items: items.map(({ product_id, size, color, quantity }) => ({ product_id, size, color, quantity })),
-      }) as CheckoutOrder
+      }, true) as CheckoutOrder
       setPendingOrder(order)
       if (!window.Razorpay) throw new Error('Razorpay Checkout did not load.')
       const checkout = new window.Razorpay({
@@ -76,7 +87,7 @@ export function CheckoutPage() {
   if (!items.length) return <div className="section-wrap py-24 text-center"><h1 className="font-display text-4xl">Your bag is empty.</h1><Link to="/shop" className="button-dark mt-7">Shop the collection</Link></div>
   return <div className="section-wrap py-14 sm:py-20"><p className="eyebrow">Secure test flow</p><h1 className="mt-3 font-display text-5xl sm:text-6xl">Checkout.</h1><p className="mt-4 max-w-2xl text-ink/60">This is a demo. Razorpay Test Mode simulates payment; no real money moves. Please use sample delivery details.</p>
     <div className="mt-10 grid gap-10 lg:grid-cols-[1.4fr_1fr]"><form onSubmit={startCheckout} className="card grid gap-5 p-6 sm:grid-cols-2 sm:p-8"><h2 className="font-display text-2xl sm:col-span-2">Delivery details</h2>
-      {([['name', 'Full name', 'text'], ['email', 'Email', 'email'], ['phone', 'Phone', 'tel'], ['address', 'Address', 'text'], ['city', 'City', 'text'], ['state', 'State', 'text'], ['postal_code', 'PIN code', 'text']] as const).map(([field, label, type]) => <label key={field} className={`grid gap-2 text-sm font-semibold ${field === 'address' ? 'sm:col-span-2' : ''}`}>{label}<input className="field" type={type} value={customer[field]} onChange={(event) => update(field, event.target.value)} required maxLength={field === 'address' ? 250 : 100} pattern={field === 'phone' ? '[0-9+() -]{7,20}' : field === 'postal_code' ? '[0-9]{6}' : undefined} autoComplete={field === 'postal_code' ? 'postal-code' : field === 'name' ? 'name' : field === 'email' ? 'email' : field === 'phone' ? 'tel' : field === 'address' ? 'street-address' : field === 'city' ? 'address-level2' : 'address-level1'} /></label>)}
+      {([['name', 'Full name', 'text'], ['email', 'Email', 'email'], ['phone', 'Phone', 'tel'], ['address', 'Address', 'text'], ['city', 'City', 'text'], ['state', 'State', 'text'], ['postal_code', 'PIN code', 'text']] as const).map(([field, label, type]) => <label key={field} className={`grid gap-2 text-sm font-semibold ${field === 'address' ? 'sm:col-span-2' : ''}`}>{label}<input className="field" type={type} value={customer[field]} onChange={(event) => update(field, event.target.value)} readOnly={field === 'email'} required maxLength={field === 'address' ? 250 : 100} pattern={field === 'phone' ? '[0-9+() -]{7,20}' : field === 'postal_code' ? '[0-9]{6}' : undefined} autoComplete={field === 'postal_code' ? 'postal-code' : field === 'name' ? 'name' : field === 'email' ? 'email' : field === 'phone' ? 'tel' : field === 'address' ? 'street-address' : field === 'city' ? 'address-level2' : 'address-level1'} /></label>)}
       {error && <div role="alert" className="border border-red-200 bg-red-50 p-4 text-sm text-red-800 sm:col-span-2"><p>{error}</p>{pendingOrder && <Link className="mt-2 inline-block font-semibold underline" to={`/order/${pendingOrder.order_id}?token=${encodeURIComponent(pendingOrder.receipt_token)}`}>Check this order’s status</Link>}</div>}
       <button className="button-wine mt-2 w-full sm:col-span-2" disabled={busy}><LockKeyhole size={18} /> {busy ? 'Preparing test payment…' : 'Pay in Razorpay Test Mode'}</button>
       <p className="text-xs leading-5 text-ink/50 sm:col-span-2">The server checks the current catalogue and final amount. A payment is marked paid only after server verification.</p>
