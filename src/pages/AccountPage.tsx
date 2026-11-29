@@ -1,5 +1,5 @@
 import { useState, type FormEvent, type PropsWithChildren } from 'react'
-import { Link, Navigate, useSearchParams } from 'react-router-dom'
+import { Navigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 
 export function CustomerRoute({ children }: PropsWithChildren) {
@@ -44,22 +44,21 @@ export function AccountPage() {
     }
   }
 
-  return <div className="section-wrap grid min-h-[620px] place-items-center py-20"><div className="card w-full max-w-lg p-8 sm:p-12">
+  return <div className="section-wrap grid min-h-[460px] place-items-center py-12 sm:py-16"><div className="card w-full max-w-md p-6 sm:p-8">
     <p className="eyebrow">Your account</p>
-    <h1 className="mt-4 font-display text-4xl">{creating ? 'Create an account.' : 'Sign in.'}</h1>
-    <p className="mt-4 leading-7 text-ink/60">{next === '/checkout' ? 'Sign in or create an account to continue with your bag. ' : 'Sign in to your account. '}Owner accounts open the dashboard. This demo uses Razorpay Test Mode; no real money moves.</p>
+    <h1 className="mt-3 font-display text-3xl sm:text-4xl">{creating ? 'Create an account.' : 'Sign in.'}</h1>
+    <p className="mt-3 text-sm leading-6 text-ink/60">{creating ? 'New here? Create your account to continue shopping.' : next === '/checkout' ? 'Welcome back. Sign in to continue checkout.' : 'Welcome back. Sign in to your account.'}</p>
     {!configured ? <p role="alert" className="mt-7 bg-amber-50 p-4 text-sm text-amber-950">Customer sign in is not configured yet.</p> : <>
-      <form onSubmit={submit} className="mt-8 grid gap-5">
+      <form onSubmit={submit} className="mt-6 grid gap-4">
         <label className="grid gap-2 text-sm font-semibold">Email<input name="email" type="email" className="field" autoComplete="email" required /></label>
         <label className="grid gap-2 text-sm font-semibold">Password<input name="password" type="password" className="field" autoComplete={creating ? 'new-password' : 'current-password'} minLength={6} required /></label>
         {error && <p role="alert" className="bg-red-50 p-4 text-sm text-red-700">{error}</p>}
         {message && <p role="status" className="bg-green-50 p-4 text-sm text-green-900">{message}</p>}
         <button className="button-wine" disabled={busy}>{busy ? 'Please wait…' : creating ? 'Create account' : 'Sign in'}</button>
       </form>
-      <button type="button" className="mt-6 text-sm font-semibold text-wine underline underline-offset-4" onClick={() => { setCreating(!creating); setError(''); setMessage('') }}>
+      <button type="button" className="mt-5 text-sm font-semibold text-wine underline underline-offset-4" onClick={() => { setCreating(!creating); setError(''); setMessage('') }}>
         {creating ? 'Already have an account? Sign in' : 'New here? Create an account'}
       </button>
     </>}
-    <Link to="/cart" className="mt-7 block text-sm text-ink/60 underline underline-offset-4">Back to your bag</Link>
   </div></div>
 }
