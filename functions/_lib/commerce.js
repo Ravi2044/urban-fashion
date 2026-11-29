@@ -84,9 +84,7 @@ export async function supabaseRequest(env, path, { method = 'GET', body, prefer 
     ...(prefer ? { prefer } : {}),
   }, body: body === undefined ? undefined : JSON.stringify(body) })
   if (!response.ok) {
-    const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(key))
-    const fingerprint = [...new Uint8Array(hash).slice(0, 6)].map((byte) => byte.toString(16).padStart(2, '0')).join('')
-    console.error('Database request failed', response.status, response.headers.get('sb-error-code'), { keyLength: key.length, keyFingerprint: fingerprint })
+    console.error('Database request failed', response.status, response.headers.get('sb-error-code'))
     throw new Error('Database request failed. Please try again.')
   }
   const text = await response.text()
@@ -98,6 +96,11 @@ export async function razorpayRequest(env, path, { method = 'GET', body } = {}) 
     authorization: `Basic ${btoa(`${env.RAZORPAY_TEST_KEY_ID}:${env.RAZORPAY_TEST_KEY_SECRET}`)}`,
     'content-type': 'application/json',
   }, body: body === undefined ? undefined : JSON.stringify(body) })
-  if (!response.ok) { console.error('Razorpay test request failed', response.status); throw new Error('Razorpay test service is unavailable. Please try again.') }
+  if (!response.ok) {
+    console.error('Razorpay test request failed', response.status)
+    throw new Error(response.status === 401
+      ? 'Razorpay test credentials were rejected. Ask the site owner to update them.'
+      : 'Razorpay test service is unavailable. Please try again.')
+  }
   return response.json()
 }
